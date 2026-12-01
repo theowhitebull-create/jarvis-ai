@@ -1,0 +1,269 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>J.A.R.V.I.S. AI</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #050b14;
+  color: #e8faff;
+  font-family: Arial, sans-serif;
+}
+
+header {
+  padding: 22px;
+  border-bottom: 1px solid #123d55;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.logo {
+  color: #00d9ff;
+  font-size: 25px;
+  font-weight: bold;
+  letter-spacing: 4px;
+}
+
+.status {
+  color: #00ff9d;
+  font-size: 12px;
+}
+
+main {
+  max-width: 850px;
+  margin: 35px auto;
+  padding: 15px;
+}
+
+h1 {
+  text-align: center;
+  color: #00d9ff;
+  letter-spacing: 5px;
+}
+
+.subtitle {
+  text-align: center;
+  color: #7595a9;
+}
+
+.arc {
+  width: 150px;
+  height: 150px;
+  border: 3px solid #00d9ff;
+  border-radius: 50%;
+  margin: 35px auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 25px #00bfff66;
+  animation: pulse 3s infinite;
+}
+
+.arc span {
+  font-size: 48px;
+  color: #00d9ff;
+}
+
+@keyframes pulse {
+  50% {
+    box-shadow: 0 0 45px #00d9ff;
+  }
+}
+
+#chat {
+  height: 320px;
+  overflow-y: auto;
+  background: #091522;
+  border: 1px solid #16415a;
+  border-radius: 12px;
+  padding: 15px;
+}
+
+.message {
+  margin: 12px 0;
+  line-height: 1.5;
+}
+
+.jarvis {
+  color: #00d9ff;
+}
+
+.user {
+  color: #ffffff;
+  text-align: right;
+}
+
+.controls {
+  display: flex;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 15px;
+  background: #101f30;
+  color: white;
+  border: 1px solid #16415a;
+  border-radius: 8px;
+  outline: none;
+}
+
+button {
+  padding: 13px 17px;
+  background: #00bfe8;
+  border: none;
+  border-radius: 8px;
+  color: #00111b;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #66eaff;
+}
+
+#mic {
+  background: #15364a;
+  color: #00d9ff;
+}
+
+footer {
+  text-align: center;
+  color: #57778c;
+  margin: 30px;
+  font-size: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">J.A.R.V.I.S.</div>
+  <div class="status">● SYSTEM ONLINE</div>
+</header>
+
+<main>
+
+<h1>JARVIS AI</h1>
+<p class="subtitle">JUST A RATHER VERY INTELLIGENT SYSTEM</p>
+
+<div class="arc">
+  <span>J</span>
+</div>
+
+<div id="chat">
+  <div class="message jarvis">
+    <b>JARVIS:</b> Hello. I am JARVIS. At your service, sir.
+  </div>
+</div>
+
+<div class="controls">
+  <input id="prompt" placeholder="Ask JARVIS anything..."
+  onkeydown="if(event.key==='Enter')sendMessage()">
+  <button onclick="sendMessage()">SEND</button>
+  <button id="mic" onclick="listen()">🎤</button>
+</div>
+
+</main>
+
+<footer>
+  J.A.R.V.I.S. AI SYSTEM • PERSONAL ASSISTANT
+</footer>
+
+<script>
+const API_URL = "https://jarvis-brain.theowhitebull.workers.dev";
+
+function addMessage(text, type) {
+  const chat = document.getElementById("chat");
+  const div = document.createElement("div");
+  div.className = "message " + type;
+  const label = document.createElement("b");
+  label.textContent = type === "user" ? "YOU: " : "JARVIS: ";
+  div.appendChild(label);
+  div.appendChild(document.createTextNode(text));
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+async function sendMessage() {
+  const input = document.getElementById("prompt");
+  const message = input.value.trim();
+
+  if (!message) return;
+
+  addMessage(message, "user");
+  input.value = "";
+
+  addMessage("Thinking...", "jarvis");
+
+  try {
+    const response = await fetch(API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ message })
+    });
+
+    if (!response.ok) {
+      throw new Error("Server error: " + response.status);
+    }
+
+    const data = await response.json();
+
+    document.getElementById("chat").lastChild.remove();
+
+    const reply = data.reply || data.message || "I received your request.";
+
+    addMessage(reply, "jarvis");
+
+    if (window.speechSynthesis) {
+      speechSynthesis.cancel();
+      const voice = new SpeechSynthesisUtterance(reply);
+      voice.rate = 1;
+      voice.pitch = 0.9;
+      speechSynthesis.speak(voice);
+    }
+
+  } catch (error) {
+    document.getElementById("chat").lastChild.remove();
+    addMessage("I cannot connect to my AI brain yet. Please check the server.", "jarvis");
+    console.error(error);
+  }
+}
+
+function listen() {
+  const SpeechRecognition =
+    window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  if (!SpeechRecognition) {
+    alert("Voice recognition is not supported in this browser.");
+    return;
+  }
+
+  const recognition = new SpeechRecognition();
+  recognition.lang = "en-US";
+  recognition.start();
+
+  recognition.onresult = function(event) {
+    document.getElementById("prompt").value =
+      event.results[0][0].transcript;
+    sendMessage();
+  };
+}
+</script>
+
+</body>
+</html>
